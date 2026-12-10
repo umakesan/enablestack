@@ -167,6 +167,75 @@ def preflight_versions():
     return out
 
 
+def cmd_plan_check(a):
+    plan = resolve_artifact(a.project, a.plan).resolve()
+    if not plan.is_file():
+        die(f"plan {plan} does not exist")
+    result = subprocess.run(
+        [str(SKILL_DIR / "scripts" / "preflight.sh"), "--pstack-skill"],
+        capture_output=True, text=True,
+    )
+    if result.returncode or not result.stdout.strip():
+        die("PStack skill not found; run preflight.sh for install instructions")
+    legacy = Path(result.stdout.strip()).resolve().parent / "scripts" / "check-plan.mjs"
+    if legacy.is_file():
+        try:
+            sys.exit(subprocess.run(["node", str(legacy), str(plan)]).returncode)
+        except FileNotFoundError:
+            die("the installed PStack plan checker requires Node.js")
+
+    brief = resolve_artifact(a.project, a.brief)
+    try:
+        scenarios = set(re.findall(
+            r"^[ \t]*- (UAT-\d+\.\d+) \(AC-\d+\.\d+\)", brief.read_text(), re.MULTILINE,
+        ))
+        lines = plan.read_text().splitlines()
+    except (OSError, UnicodeError) as exc:
+        die(str(exc))
+    if not scenarios:
+        die(f"no acceptance scenarios declared in {brief}")
+
+    units = {}
+    proofs = None
+    fence = None
+    covered = set()
+    for line in lines:
+        marker = re.match(r"^\s*(`{3,}|~{3,})(.*)$", line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = None
+            continue
+        if marker:
+            fence = marker[1]
+            continue
+        if line.startswith(("# ", "## ")):
+            proofs = None
+            if re.match(r"^## PR \S+", line):
+                title = line[3:].strip()
+                if title in units:
+                    die(f"duplicate PR section: {title}")
+                proofs = units[title] = set()
+            continue
+        box = re.match(r"^\s*- \[[ xX]\] (Unit|Live|Perf)\.\s+(\S.*)$", line)
+        if proofs is not None and box:
+            proofs.add(box[1].lower())
+            if box[1] == "Live":
+                covered.update(re.findall(r"(?<![\w-])UAT-\d+\.\d+(?![\w-]|\.\d)", box[2]))
+
+    if not units:
+        die(f"no PR sections in {plan}; use one '## PR <id>' heading per unit")
+    errors = []
+    for title, proofs in units.items():
+        missing = ", ".join(kind for kind in ("unit", "live", "perf") if kind not in proofs)
+        if missing:
+            errors.append(f"{title}: missing {missing} proof")
+    if scenarios - covered:
+        errors.append("uncovered scenarios: " + ", ".join(sorted(scenarios - covered)))
+    if errors:
+        die("\n".join(errors))
+    print(f"Plan check passed: {len(units)} PR unit(s), {len(scenarios)} approved scenario(s) covered")
+
+
 def cmd_init(a):
     project = Path(a.project).resolve()
     if (project / CHECKPOINT_REL).exists():
@@ -419,6 +488,9 @@ def main():
     s = p("hash", cmd_hash)
     s.add_argument("--artifact", required=True)
     p("check", cmd_check)
+    s = p("plan-check", cmd_plan_check, help="validate a multi-phase plan before Gate B")
+    s.add_argument("--plan", required=True)
+    s.add_argument("--brief", required=True, help="the approved Gate 0 business brief")
     a = ap.parse_args()
     a.fn(a)
 
