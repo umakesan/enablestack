@@ -12,7 +12,13 @@ Read at phase 7 (setup units) and at 8G.
 
 Order: `Build -> tests -> pre-check-in gate -> review -> UAT -> S16 -> S8 merge`.
 
-## Setup (a Gate B plan unit, T1)
+## Slice check-in and remaining setup
+
+Before committing the slice, run the applicable configured checks and inspection.
+Record any tool or coverage gap in the Gate A evidence and carry setup for the full gate into the plan.
+An install, scope change, or blocking-check waiver still goes through its owner stop.
+
+### Setup (a Gate B plan unit, T1)
 
 1. Copy `<skill>/scripts/precheckin.py` to `<project>/scripts/precheckin` and `<skill>/assets/precheckin.toml` to the project root. Fill in the project's own format, lint, typecheck, test and build commands. `none: <reason>` marks one not applicable; empty means NOT RUN.
 2. `python3 scripts/precheckin --install-hooks`. (Projects already using the pre-commit framework or lefthook: call the script from that instead.)

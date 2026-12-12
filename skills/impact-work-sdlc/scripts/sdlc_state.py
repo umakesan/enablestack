@@ -24,8 +24,8 @@ CHECKPOINT_REL = Path("docs/sdlc/checkpoint.md")
 DECISIONS_REL = Path("docs/business/decisions.md")
 GATE_NAMES = {
     "S0": "Gate 0 - business brief",
-    "S1": "Gate A - design",
-    "S2": "Gate B - plan",
+    "S1": "Gate A - sketch and slice evidence",
+    "S2": "Gate B - remaining plan",
     "S3": "Stack choice",
     "S4": "Visual direction",
     "S5": "Comp pick",
@@ -34,7 +34,14 @@ GATE_NAMES = {
     "S8": "Merge",
     "S16": "UAT acceptance",
     "S17": "Waiver",
+    "S18": "Existing-code slice go",
 }
+SCENARIO = r"^[ \t]*- (UAT-\d+\.\d+) \(AC-\d+\.\d+\)"
+TECHNICAL_FILES = ("sketch", "technical_video", "technical_captions", "technical_transcript")
+GATE_A_FILES = TECHNICAL_FILES + ("slice_clip", "slice_captions", "slice_transcript", "scenario_evidence")
+DESIGN_PHASES = {"stack", "grounding", "designing", "arena", "sketch", "technical-walkthrough", "slice-go"}
+BUSINESS_PHASES = {"sized", "discovering", "grilling-business", "brief-written", "prototype", "gate-0"}
+DELIVERY_PHASES = {"executing", "precheckin", "review", "uat", "s16"}
 
 
 def now():
@@ -73,6 +80,93 @@ def git(project, *args):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+def read_object(path):
+    value = json.loads(path.read_text())
+    if not isinstance(value, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    return value
+
+
+def file_ref(project, artifact):
+    path = resolve_artifact(project, artifact)
+    if not path.is_file() or not path.stat().st_size:
+        raise ValueError(f"required artifact is missing or empty: {path}")
+    with path.open("rb") as f:
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return {"path": artifact, "sha256": digest.hexdigest()}
+
+
+def required_files(project, refs, fields):
+    for name in fields:
+        ref = refs.get(name)
+        if not isinstance(ref, dict) or not isinstance(ref.get("path"), str):
+            raise ValueError(f"missing {name} reference")
+        if file_ref(project, ref["path"]) != ref:
+            raise ValueError(f"{name} changed: {ref['path']}")
+
+
+def validate_grant(project, state, brief, artifact):
+    grant = read_object(resolve_artifact(project, artifact))
+    for name in ("scenario", "branch", "scope", "synthetic_fixtures", "spend_cap"):
+        if not isinstance(grant.get(name), str) or not grant[name].strip():
+            raise ValueError(f"slice grant requires a nonempty {name}")
+    if grant["scenario"] not in re.findall(SCENARIO, resolve_artifact(project, brief).read_text(), re.MULTILINE):
+        raise ValueError(f"{grant['scenario']} is not declared in the approved brief")
+    branch = grant["branch"]
+    default = git(project, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+    if (
+        git(project, "check-ref-format", "--branch", branch) != branch
+        or branch in {"HEAD", state.get("start_branch")}
+        or (default and branch == default.removeprefix("origin/"))
+    ):
+        raise ValueError("slice grant must name a valid isolated local branch")
+    return grant
+
+
+def slice_gate(state):
+    return "S0" if state["entry_path"] == "greenfield" else "S18"
+
+
+def validate_slice_revision(project, state, branch, revision):
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision):
+        raise ValueError("slice revision must be a full Git commit ID")
+    if git(project, "rev-parse", "--verify", f"{revision}^{{commit}}") != revision:
+        raise ValueError(f"slice commit {revision} is missing")
+    if revision == state.get("start_revision"):
+        raise ValueError("slice revision must include work after the starting commit")
+    if git(project, "merge-base", "--is-ancestor", revision, f"refs/heads/{branch}") is None:
+        raise ValueError(f"slice commit {revision} is not on approved branch {branch}")
+
+
+def review_context(project, state):
+    gate = state["gates"][slice_gate(state)]
+    brief = state["gates"]["S0"]
+    grant = validate_grant(project, state, brief["artifact"], gate["slice_grant"]["path"])
+    context = {
+        "brief_sha256": brief["sha256"],
+        "slice_grant_sha256": gate["slice_grant"]["sha256"],
+        "scenario": grant["scenario"],
+        "branch": grant["branch"],
+    }
+    if state["entry_path"] == "existing":
+        technical = json.dumps(gate["technical"], sort_keys=True).encode()
+        context["proposal_sha256"] = hashlib.sha256(technical).hexdigest()
+    return context
+
+
+def validate_gate_a(project, state, artifact):
+    manifest = read_object(resolve_artifact(project, artifact))
+    context = review_context(project, state)
+    for key, value in context.items():
+        if manifest.get(key) != value:
+            raise ValueError(f"Gate A manifest has a stale or missing {key}")
+    required_files(project, manifest, GATE_A_FILES)
+    validate_slice_revision(project, state, context["branch"], manifest.get("slice_revision"))
+    return manifest
+
+
 def find_store(project):
     cp = Path(project) / CHECKPOINT_REL
     if not cp.exists():
@@ -104,6 +198,10 @@ def gate_lines(state):
             f"- {gid} {name}: {g['artifact']} - sha256 {g['sha256'][:12]} - approved {g['date']} "
             f"by {g['by']} via {g['channel']}: \"{g['words']}\""
         )
+        if grant := g.get("slice_grant"):
+            out.append(f"  - Slice grant: {grant['path']} - sha256 {grant['sha256'][:12]}")
+        if revision := g.get("slice_revision"):
+            out.append(f"  - Reviewed scenario {g['scenario']} at {revision} on {g['branch']}")
     return "\n".join(out) or "- (none approved yet)"
 
 
@@ -121,6 +219,7 @@ def render(store, state, project):
         "NEXT": state.get("next") or "(see phase map)",
         "SIZE": state["size"],
         "UI": state["ui"],
+        "ENTRY": state.get("entry_path", "legacy"),
         "STORE": str(store),
         "GATES": gate_lines(state),
         "MADE": "\n".join(f"- {k}: {v}" for k, v in state.get("made", {}).items()) or "- (nothing yet)",
@@ -140,7 +239,8 @@ def render(store, state, project):
     cp.write_text(tpl)
     (store / "sdlc.md").write_text(
         f"# SDLC run state - {state['title']}\n\nGenerated from state.json; do not edit.\n\n"
-        f"- Project: {project}\n- Phase: {state['phase']}\n- Size: {state['size']} - UI: {state['ui']}\n\n"
+        f"- Project: {project}\n- Phase: {state['phase']}\n- Size: {state['size']} - UI: {state['ui']}\n"
+        f"- Entry path: {fields['ENTRY']}\n\n"
         f"## Gates\n{fields['GATES']}\n\n## In flight\n{fields['INFLIGHT']}\n\n## Units\n{fields['UNITS']}\n"
     )
 
@@ -157,8 +257,10 @@ def log(state, line):
     state.setdefault("history", []).append(f"{now()} {line}")
 
 
-def preflight_versions():
-    r = subprocess.run([str(SKILL_DIR / "scripts" / "preflight.sh"), "--versions"], capture_output=True, text=True)
+def preflight_versions(project):
+    r = subprocess.run(
+        [str(SKILL_DIR / "scripts" / "preflight.sh"), "--versions"], cwd=project, capture_output=True, text=True,
+    )
     out = {}
     for ln in r.stdout.splitlines():
         if "=" in ln:
@@ -173,7 +275,7 @@ def cmd_plan_check(a):
         die(f"plan {plan} does not exist")
     result = subprocess.run(
         [str(SKILL_DIR / "scripts" / "preflight.sh"), "--pstack-skill"],
-        capture_output=True, text=True,
+        cwd=a.project, capture_output=True, text=True,
     )
     if result.returncode or not result.stdout.strip():
         die("PStack skill not found; run preflight.sh for install instructions")
@@ -186,9 +288,7 @@ def cmd_plan_check(a):
 
     brief = resolve_artifact(a.project, a.brief)
     try:
-        scenarios = set(re.findall(
-            r"^[ \t]*- (UAT-\d+\.\d+) \(AC-\d+\.\d+\)", brief.read_text(), re.MULTILINE,
-        ))
+        scenarios = set(re.findall(SCENARIO, brief.read_text(), re.MULTILINE))
         lines = plan.read_text().splitlines()
     except (OSError, UnicodeError) as exc:
         die(str(exc))
@@ -240,9 +340,11 @@ def cmd_init(a):
     project = Path(a.project).resolve()
     if (project / CHECKPOINT_REL).exists():
         die(f"{project / CHECKPOINT_REL} already exists; this is a resume, run `check`")
-    store = (Path(a.store_root).expanduser() if a.store_root else store_root()) / a.slug
+    store = ((Path(a.store_root).expanduser() if a.store_root else store_root()) / a.slug).resolve()
+    if (store / "state.json").exists():
+        die(f"{store} already contains a run; use a different slug")
     store.mkdir(parents=True, exist_ok=True)
-    for sub in ("boards", "uat", "prototype", "arena"):
+    for sub in ("boards", "uat", "prototype", "arena", "docs", "slice"):
         (store / sub).mkdir(exist_ok=True)
     if not (store / "routing.tsv").exists():
         (store / "routing.tsv").write_text((ASSETS / "routing-ledger-header.tsv").read_text())
@@ -251,7 +353,10 @@ def cmd_init(a):
     state = {
         "slug": a.slug, "title": a.title, "project": str(project), "size": a.size, "ui": a.ui,
         "phase": "sized", "gates": {}, "inflight": {}, "units": {}, "made": {},
-        "versions": preflight_versions(), "created": now(),
+        "entry_path": a.entry_path,
+        "start_branch": git(project, "symbolic-ref", "--quiet", "--short", "HEAD"),
+        "start_revision": git(project, "rev-parse", "--verify", "HEAD"),
+        "versions": preflight_versions(project), "created": now(),
     }
     log(state, f"init size={a.size} ui={a.ui}")
     save(store, state, project)
@@ -260,6 +365,12 @@ def cmd_init(a):
 
 def cmd_phase(a):
     store, state = load(a.project)
+    phase = a.state.split(":")[0]
+    if state.get("entry_path"):
+        if issue := phase_issue(a.project, state, phase):
+            die(issue)
+    elif phase in {"slice-go", "slice", "slice-proof"}:
+        die("legacy checkpoints cannot authorize an early slice")
     state["phase"] = a.state
     if a.next is not None:
         state["next"] = a.next
@@ -273,17 +384,25 @@ def cmd_phase(a):
 def cmd_approve(a):
     store, state = load(a.project)
     path = resolve_artifact(a.project, a.artifact)
-    if not path.exists():
+    if not path.is_file():
         die(f"artifact {path} does not exist")
     if not a.words.strip():
         die("approval needs the approver's exact words")
     if a.by.strip().lower() in ("agent", "assistant", "claude", "my call"):
         die("an agent cannot approve a stop; record the owner's words")
-    prev = state["gates"].get(a.gate)
-    state["gates"][a.gate] = {
+    approval = {
         "artifact": a.artifact, "sha256": normalized_hash(path), "words": a.words.strip(),
         "by": a.by, "channel": a.channel, "date": now(),
     }
+    if state.get("entry_path"):
+        try:
+            approval.update(flow_approval(a, state))
+        except (OSError, ValueError) as exc:
+            die(str(exc))
+    elif a.slice_grant or a.gate == "S18" or any(getattr(a, name) for name in TECHNICAL_FILES):
+        die("Flow B approvals require a Flow B checkpoint")
+    prev = state["gates"].get(a.gate)
+    state["gates"][a.gate] = approval
     if prev:
         state["gates"][a.gate]["supersedes"] = prev["sha256"]
     if state.get("open_question"):
@@ -293,29 +412,161 @@ def cmd_approve(a):
     print(f"{a.gate} approved: sha256 {state['gates'][a.gate]['sha256']}")
 
 
+def flow_approval(a, state):
+    entry = state["entry_path"]
+    technical = {name: getattr(a, name) for name in TECHNICAL_FILES}
+    if a.slice_grant and (a.gate != "S0" or entry != "greenfield"):
+        raise ValueError("--slice-grant is for greenfield S0")
+    if any(technical.values()) and a.gate != "S18":
+        raise ValueError("technical artifact flags are for S18; S1 approves the Gate A manifest")
+    if a.gate == "S0" and entry == "greenfield":
+        if not a.slice_grant:
+            raise ValueError("greenfield S0 needs an explicit --slice-grant")
+        validate_grant(a.project, state, a.artifact, a.slice_grant)
+        return {"slice_grant": file_ref(a.project, a.slice_grant)}
+    if a.gate == "S18":
+        if entry != "existing":
+            raise ValueError("S18 is only for the existing-code entry path")
+        if not all(technical.values()):
+            raise ValueError("S18 requires the sketch, technical video, captions and transcript")
+        require_gates(a.project, state, "S0")
+        brief = state["gates"]["S0"]
+        validate_grant(a.project, state, brief["artifact"], a.artifact)
+        return {
+            "brief_sha256": brief["sha256"],
+            "slice_grant": file_ref(a.project, a.artifact),
+            "technical": {name: file_ref(a.project, path) for name, path in technical.items()},
+        }
+    if a.gate == "S1":
+        require_gates(a.project, state, slice_gate(state))
+        manifest = validate_gate_a(a.project, state, a.artifact)
+        return {key: manifest[key] for key in ("scenario", "branch", "slice_revision")}
+    if a.gate == "S2":
+        require_gates(a.project, state, "S1")
+        return {"gate_a_sha256": state["gates"]["S1"]["sha256"]}
+    if a.gate == "S16":
+        parent = delivery_gate(state)
+        require_gates(a.project, state, parent)
+        return {"delivery_sha256": state["gates"][parent]["sha256"]}
+    if a.gate == "S8":
+        require_gates(a.project, state, "S16")
+        return {"acceptance_sha256": state["gates"]["S16"]["sha256"]}
+    return {}
+
+
+def gate_issue(project, state, gid):
+    g = state["gates"].get(gid)
+    if not g:
+        return "approval missing"
+    path = resolve_artifact(project, g["artifact"])
+    if not path.is_file():
+        return "artifact missing"
+    try:
+        if normalized_hash(path) != g["sha256"]:
+            return "artifact changed"
+        if not state.get("entry_path"):
+            return None
+        delivery = delivery_gate(state)
+        parent = {"S18": "S0", "S1": slice_gate(state), "S2": "S1", "S16": delivery, "S8": "S16"}.get(gid)
+        if parent and (issue := gate_issue(project, state, parent)):
+            return f"{parent}: {issue}"
+        if gid == slice_gate(state):
+            required_files(project, g, ("slice_grant",))
+            brief = state["gates"]["S0"]
+            validate_grant(project, state, brief["artifact"], g["slice_grant"]["path"])
+            if gid == "S18":
+                if g.get("brief_sha256") != brief["sha256"]:
+                    return "Gate 0 brief changed"
+                required_files(project, g.get("technical", {}), TECHNICAL_FILES)
+        if gid == "S1":
+            validate_gate_a(project, state, g["artifact"])
+        if gid == "S2" and g.get("gate_a_sha256") != state["gates"]["S1"]["sha256"]:
+            return "Gate A manifest changed"
+        if gid == "S16" and g.get("delivery_sha256") != state["gates"][delivery]["sha256"]:
+            return f"{delivery} approval changed"
+        if gid == "S8" and g.get("acceptance_sha256") != state["gates"]["S16"]["sha256"]:
+            return "S16 acceptance changed"
+    except (OSError, ValueError) as exc:
+        return str(exc)
+    return None
+
+
 def verify_gates(project, state):
-    stale = []
-    for gid, g in state["gates"].items():
-        path = resolve_artifact(project, g["artifact"])
-        if not path.exists():
-            stale.append((gid, g["artifact"], "missing"))
-        elif normalized_hash(path) != g["sha256"]:
-            stale.append((gid, g["artifact"], "changed"))
-    return stale
+    return {gid: issue for gid in state["gates"] if (issue := gate_issue(project, state, gid))}
+
+
+def require_gates(project, state, *gates):
+    for gid in gates:
+        if issue := gate_issue(project, state, gid):
+            die(f"{gid}: {issue}")
+
+
+def delivery_gate(state):
+    return "S2" if state["size"] == "project" else "S1"
+
+
+def phase_issue(project, state, phase):
+    if phase in BUSINESS_PHASES:
+        return None
+    if phase == "slice-go" and state["entry_path"] != "existing":
+        return "greenfield authorizes the slice at Gate 0"
+    if phase in DESIGN_PHASES:
+        gate = "S0"
+    elif phase in {"slice", "slice-proof", "gate-a"}:
+        gate = slice_gate(state)
+    elif phase in {"planning", "gate-b"}:
+        gate = "S1"
+    elif phase in DELIVERY_PHASES:
+        gate = delivery_gate(state)
+    elif phase == "s8-merge":
+        gate = "S16"
+    elif phase == "closed":
+        gate = "S8"
+    else:
+        return f"unknown Flow B phase: {phase}"
+    if issue := gate_issue(project, state, gate):
+        return f"{gate}: {issue}"
+    if phase in {"slice", "slice-proof"}:
+        branch = review_context(project, state)["branch"]
+        if git(project, "symbolic-ref", "--quiet", "--short", "HEAD") != branch:
+            return f"check out the authorized slice branch {branch}"
+    return None
+
+
+def cmd_gate_a_manifest(a):
+    _, state = load(a.project)
+    if not state.get("entry_path"):
+        die("Gate A manifests require a Flow B checkpoint")
+    require_gates(a.project, state, slice_gate(state))
+    try:
+        manifest = review_context(a.project, state)
+        validate_slice_revision(a.project, state, manifest["branch"], a.slice_revision)
+        manifest["slice_revision"] = a.slice_revision
+        manifest.update({name: file_ref(a.project, getattr(a, name)) for name in GATE_A_FILES})
+        output = resolve_artifact(a.project, a.output)
+        with output.open("x") as f:
+            f.write(json.dumps(manifest, indent=2) + "\n")
+    except (OSError, ValueError) as exc:
+        die(str(exc))
+    print(f"Gate A manifest: {output}")
 
 
 def cmd_verify(a):
     _, state = load(a.project)
     stale = verify_gates(a.project, state)
     for gid in state["gates"]:
-        hit = next((s for s in stale if s[0] == gid), None)
-        print(f"{gid}: {'STALE (' + hit[2] + ')' if hit else 'ok'} {state['gates'][gid]['artifact']}")
+        print(f"{gid}: {'STALE (' + stale[gid] + ')' if gid in stale else 'ok'} {state['gates'][gid]['artifact']}")
     sys.exit(3 if stale else 0)
 
 
 def cmd_inflight(a):
     store, state = load(a.project)
     if a.action == "begin":
+        if a.step == "slice":
+            if not state.get("entry_path"):
+                die("legacy checkpoints cannot authorize an early slice")
+            if issue := phase_issue(a.project, state, "slice"):
+                die(issue)
         state["inflight"][a.step] = {"started": now(), "detail": a.detail or ""}
         log(state, f"in-flight begin {a.step}")
     else:
@@ -354,6 +605,10 @@ def cmd_park(a):
 
 def cmd_resume(a):
     store, state = load(a.project)
+    if stale := verify_gates(a.project, state):
+        die("stale approvals; run check and resolve " + ", ".join(stale), 3)
+    if state.get("entry_path") and (issue := phase_issue(a.project, state, state["phase"].split(":")[0])):
+        die(issue)
     was = state.pop("parked", None)
     log(state, "resumed" + (f" (parked {was['at']})" if was else " (after interruption)"))
     save(store, state, a.project)
@@ -399,16 +654,19 @@ def cmd_check(a):
     store, state = load(project)
     code = 0
     print(f"Run: {state['title']} ({state['slug']})  store: {store}")
-    print(f"Phase: {state['phase']}  size: {state['size']}  ui: {state['ui']}")
+    print(f"Phase: {state['phase']}  size: {state['size']}  ui: {state['ui']}  entry: {state.get('entry_path', 'legacy')}")
     if state.get("parked"):
         p = state["parked"]
         print(f"Parked: {p['at']} by {p['by']}: {p['reason']}")
     stale = verify_gates(project, state)
     for gid, g in state["gates"].items():
-        hit = next((s for s in stale if s[0] == gid), None)
-        print(f"Gate {gid}: {'STALE (' + hit[2] + ') - treat as new input, re-ask the delta' if hit else 'ok'} [{g['artifact']}]")
+        status = f"STALE ({stale[gid]}) - check the affected delta" if gid in stale else "ok"
+        print(f"Gate {gid}: {status} [{g['artifact']}]")
     if stale:
         code = 3
+    elif state.get("entry_path") and (issue := phase_issue(project, state, state["phase"].split(":")[0])):
+        print(f"Phase blocked: {issue}")
+        code = 2
     if state["inflight"]:
         for k, v in state["inflight"].items():
             print(f"INTERRUPTED: {k} started {v['started']} ({v.get('detail', '')}) - save partial work on a side branch, redo")
@@ -416,7 +674,7 @@ def cmd_check(a):
     dirty = git(project, "status", "--porcelain")
     if dirty:
         print("Git: uncommitted changes present:\n  " + dirty.replace("\n", "\n  "))
-    cur = preflight_versions()
+    cur = preflight_versions(project)
     for k, v in cur.items():
         old = state.get("versions", {}).get(k)
         if old and old != v:
@@ -443,17 +701,26 @@ def main():
     s.add_argument("--title", required=True)
     s.add_argument("--size", choices=["small", "project"], required=True)
     s.add_argument("--ui", choices=["yes", "no"], required=True)
+    s.add_argument("--entry-path", choices=["greenfield", "existing"], required=True)
     s.add_argument("--store-root")
     s = p("phase", cmd_phase)
     s.add_argument("state")
     s.add_argument("--next")
     s.add_argument("--question", help="the open stop question; empty string clears it")
     s = p("approve", cmd_approve)
-    s.add_argument("--gate", required=True, help="S0, S1, S2, S3..., S7:<n> for sections")
+    s.add_argument("--gate", required=True, help="S0, S1, S2, S18 for the existing-code slice go, or another owner stop")
     s.add_argument("--artifact", required=True)
     s.add_argument("--words", required=True)
     s.add_argument("--by", required=True)
     s.add_argument("--channel", default="chat", choices=["chat", "lavish", "relay"])
+    s.add_argument("--slice-grant", help="JSON slice grant approved together with greenfield S0")
+    for name in TECHNICAL_FILES:
+        s.add_argument("--" + name.replace("_", "-"))
+    s = p("gate-a-manifest", cmd_gate_a_manifest, help="snapshot the sketch, slice proof and media for review")
+    s.add_argument("--output", required=True, help="path to a new manifest JSON file")
+    s.add_argument("--slice-revision", required=True)
+    for name in GATE_A_FILES:
+        s.add_argument("--" + name.replace("_", "-"), required=True)
     p("verify", cmd_verify)
     s = p("inflight", cmd_inflight)
     s.add_argument("action", choices=["begin", "end"])

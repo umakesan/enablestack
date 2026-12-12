@@ -16,7 +16,8 @@ Read only for a new project with no existing scaffold, after Gate 0.
 2. **Facts**: gather primary-source facts (current versions, licences, hosting limits, pricing) with mattpocock `research` when installed, otherwise direct lookups. Every ecosystem number (stars, downloads, last release, CVEs) is fetched live (GitHub API, npm/PyPI, OSV) or marked "estimate". Never invent a number.
 3. **Evaluate**: `tech-stack-eval` (shawnpang/startup-founder-skills, pinned commit) when installed. If it is not installed, use the rubric below; preflight reports which.
 4. **One-way door** (a new project usually is): run it inside PStack `arena` with 2-3 seats on the same frame (arena.md), a blind judge, conductor synthesis. Otherwise a single pass.
-5. **Tie-break**: if two stacks stay close, a 1-2 hour throwaway spike (mattpocock `prototype` or PStack Prototype playbook) settles it with evidence.
+5. **Tie-break**: if two stacks stay close, compare source-backed evidence from comparable applications or a read-only probe.
+   Carry any remaining uncertainty to S3.
 6. **S3 board**: matrix, cost, risks, recommendation with confidence, one question.
 7. **Record**: an ADR in `docs/adr/` in mattpocock `domain-modeling` format (1-3 sentences, optional status, options, consequences), plus a decision log entry when cost, hiring, or lock-in is affected.
 

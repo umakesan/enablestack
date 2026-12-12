@@ -13,12 +13,13 @@ On `ui: no` runs, Impeccable's global hook may still print findings on UI-type f
 | Phase | Impeccable step | Stop |
 |---|---|---|
 | 0 Enter | `impeccable context` once per session; report `CONTEXT_STALE`, do not fix it | - |
-| 2 Discover | `impeccable init` if no PRODUCT.md; its interview is folded into discovery (one combined round) | - |
+| 2 Discover | Fold `impeccable init` questions into discovery and store notes privately until project writes are authorized. | - |
 | 3 Business grill | Shape phase 1 purpose / people / outcome / states questions join the ledger | - |
 | After Gate 0, 4 Approaches | New surface or replacement look: new-work concept-seed directions on Impeccable's decision page. Extending an established look: no roll. | **S4** |
-| 5 Sections | One section "UI: direction, states, layout intent" written as the shape brief (3-5 bullets) | S7 |
+| 5 Technical grill | Close decision nodes for UI direction, states, layout, and boundaries. | Scope or visual choices as needed |
 | 5-6 comp-led only | `visualize`: three compositions | **S5** |
-| 6 Written design | Direction contract recorded in the surface brief. DESIGN.md is **not** written yet. | Gate A |
+| 6 Sketch | Record the direction and state contract in the sketch and private surface brief. | Existing-code short go |
+| 6S Slice | Load the craft floor before edits, run the detector and applicable critique and audit, then prove the selected scenario on desktop and phone. | Gate A |
 | 7 Plan | Mark UI units; each names its Impeccable steps (craft floor, detector, finish review). T2 floor. | Gate B |
 | 8 Build | Before any UI edit the worker loads Impeccable's craft floor (`reference/craft-floor.md` or as SKILL.md setup names it). The hook surfaces immediate-tier findings after each edit; on runtimes without the hook run `impeccable detect --json <changed targets>` (exit 2 = findings). | - |
 | 8G Gate | Detector findings fixed, or ignored with a written reason in `.impeccable/config.json`. An ignore that would hide a brand-pinned value is S10. | - |
@@ -30,15 +31,16 @@ Commands such as `bolder`, `quieter`, `distill`, `colorize`, `typeset`, `layout`
 
 ## One conversation
 
-Impeccable's questions run inside brainstorming's flow and the grill ledger, one per message, under the stopping rule. Answers are written where Impeccable expects them (PRODUCT.md, surface brief) so it never re-asks.
+Impeccable's questions run inside brainstorming's flow and the grill ledger, one per message, under the stopping rule.
+Reuse the same answer ledger and save PRODUCT.md and the surface brief in the project once approved writes cover those files.
 
 ## Precedence
 
 | # | Conflict | Resolution |
 |---|---|---|
 | C10 | frontend-design and Impeccable both claim UI work | Impeccable when installed; frontend-design only as the named fallback (for example Codex-only), stated at Gate B and close. Never both on one surface. |
-| C11 | Impeccable's interview vs brainstorming's flow | Brainstorming owns the conversation and gate; shape's "confirm and stop" is satisfied by the section approval. |
-| C12 | Impeccable new-work builds right after direction lock | Before Gate A, only direction and comps (images and briefs). Implementation waits for Gate A and Gate B. |
+| C11 | Impeccable's interview vs brainstorming's flow | Brainstorming owns the conversation and gate; route shape choices to S4, S5, or the relevant scope stop when they affect the owner. |
+| C12 | Impeccable new-work builds right after direction lock | Use the greenfield Gate 0 grant or existing-code S18 for implementation of one synthetic slice after the sketch and recording. Project expansion uses Gate B. |
 | C13 | Finish reviewer cannot soften vs PStack review gate | Both must pass. |
 
 ## Tiers

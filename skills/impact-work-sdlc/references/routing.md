@@ -22,11 +22,11 @@ Model names change; the mapping above is an example. Resolve from the live `Agen
 
 | Step | Where | Floor |
 |---|---|---|
-| Discover, business grill, brief, sections, written design, synthesis | session | T3 |
+| Discover, business grill, brief, technical grill, sketch, synthesis | session | T3 |
 | Evidence lookups inside grilling | worker | T0/T1 |
-| Builder check; Gate A design-vs-brief check | worker | T2, different model from the designer |
-| Plan (`how`, `architect`, `multi-phase-plan`) | worker or session | T2 high; plan validation script T0 |
-| Plan unit build | worker | T1 default; UI units T2 |
+| Gate A sketch and scenario evidence review | worker | T2, different model from the designer |
+| Grounding (`how`, `why`) and remaining plan | worker or session | T2 high, with T0 plan validation |
+| Slice and remaining unit build | worker | T1 default, T2 for UI |
 | New behavior tests for a unit | worker | the unit's tier; mechanical test updates T0 |
 | Run tests, lint, scanners | script | T0 |
 | UAT scenario scripts; verification driver | worker | T2, different model from the builders |
@@ -54,7 +54,9 @@ Model names change; the mapping above is an example. Resolve from the live `Agen
 - **Never fall down a tier silently.** A forced downgrade is logged and gets a T3 reviewer.
 - **Owner model limits.** If the owner restricts models (for budget) so that the "different model, T2+" review or a unit's tier floor cannot be met in one family, say so at Gate B and recommend a cross-runtime reviewer (`codex exec` on another family) when reachable; if the owner keeps the limit, log each affected review as "same family" and list them at S8 and close.
 - A capacity or thread-limit error stops spawning; it is not a reason to try a cheaper model.
-- Arena: 3 seats default, 4 max, one re-frame. Escalation: 2 per unit. Spend over the Gate B cap: S12.
+- Use three Arena seats by default, with four at most and one reframe.
+- Escalate at most twice per unit.
+- Ask S12 before spending over the slice grant or Gate B cap.
 - Arena seats and independent units launch in parallel; escalation retries are sequential per unit.
 
 ## Routing ledger
