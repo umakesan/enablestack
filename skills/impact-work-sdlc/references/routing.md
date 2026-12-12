@@ -25,7 +25,7 @@ Model names change; the mapping above is an example. Resolve from the live `Agen
 | Discover, business grill, brief, sections, written design, synthesis | session | T3 |
 | Evidence lookups inside grilling | worker | T0/T1 |
 | Builder check; Gate A design-vs-brief check | worker | T2, different model from the designer |
-| Plan (`how`, `architect`, `multi-phase-plan`) | worker or session | T2 high; `check-plan.mjs` T0 |
+| Plan (`how`, `architect`, `multi-phase-plan`) | worker or session | T2 high; plan validation script T0 |
 | Plan unit build | worker | T1 default; UI units T2 |
 | New behavior tests for a unit | worker | the unit's tier; mechanical test updates T0 |
 | Run tests, lint, scanners | script | T0 |

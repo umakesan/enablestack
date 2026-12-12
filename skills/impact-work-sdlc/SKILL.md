@@ -46,7 +46,7 @@ A conductor, not a methodology. It calls owner skills at the right moment, in th
 | 5 | Design sections, technical grill per section | brainstorming + grill-me | S7 | interaction.md |
 | 6 / 6A | Written design (in the store `docs/`, not brainstorming's default spec path; C2), builder check, optional Critique Arena | brainstorming, PStack | - | arena.md, [handoffs.md](references/handoffs.md) |
 | GA | **Gate A: design checked against the brief** | conductor | **S1** | stops.md |
-| 7 | Plan: units, tiers, scenario coverage, pre-check-in setup, UAT automation units | PStack | - | routing.md, [precheckin.md](references/precheckin.md) |
+| 7 | Plan: units, tiers, scenario coverage, pre-check-in setup, UAT automation units | PStack | - | [handoffs.md](references/handoffs.md#multi-phase-plan-validation), routing.md, [precheckin.md](references/precheckin.md) |
 | GB | **Gate B: plan, cost, installs** (project only) | conductor | **S2** | stops.md |
 | 8 | Build units, fast checks per commit | PStack | S10, S12-S14 as they arise | routing.md, ui.md |
 | 8G | Pre-check-in gate | `scripts/precheckin.py` + AI reviews | S17 | precheckin.md |

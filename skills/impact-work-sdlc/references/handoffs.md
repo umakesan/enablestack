@@ -9,7 +9,7 @@ Read at phase transitions and after any owner skill upgrade.
 | Sizing, discovery, approaches, sections, written design, hard gate | `superpowers:brainstorming` | `brainstorming` (~/.codex/skills) |
 | Grill | `grill-me` | `grill-me` |
 | Playbooks (Feature, Bug fix, Refactoring, Prototype, Pause safely, Opening a PR, Shipping) | `pstack:poteto-mode` playbooks | PStack skills if installed for Codex; else run as `claude -p` workers |
-| Plan | `pstack:how`, `pstack:architect`, poteto-mode `multi-phase-plan` playbook, `scripts/check-plan.mjs` | same via `claude -p` |
+| Plan | `pstack:how`, `pstack:architect`, poteto-mode `multi-phase-plan` playbook | same via `claude -p` |
 | Arena / critique | `pstack:arena`, `pstack:interrogate` | `spawn_agent` with `fork_turns: "none"` or `codex exec` seats |
 | Security review | `pstack:thermo-nuclear-review` (+ `/security-review`) | via `claude -p` |
 | Verification driver | `pstack:create-verification-skill`, `pstack:maintain-verification-skill` | via `claude -p` |
@@ -30,9 +30,27 @@ Do not also run brainstorming's or PStack's top-level router for the same reques
 | grill (5) | brainstorming (5) | closed nodes | present only sections whose nodes are closed |
 | written design | Gate A | design path + hash | no implementation skill, scaffold or install before Gate A |
 | Gate A | PStack plan | approved design, brief, grill ledger | deviations from approved intent go back to phase 5, never silently into the plan |
-| plan | Gate B | plan path + `check-plan.mjs` output + per-unit tier and rule + scenario coverage | build starts only on the owner's explicit go |
+| plan | Gate B | plan path + plan validation output + per-unit tier and rule + scenario coverage | build starts only on the owner's explicit go |
 | PStack build | conductor | trail rows, commits, verdicts | conductor updates state only |
 | UAT | S16 | `uat-report.md` + evidence | the owner decides acceptance |
+
+## Multi-phase plan validation
+
+Follow the resolved PStack playbook and run the plan check before presenting Gate B.
+
+```bash
+<skill>/scripts/sdlc_state.py plan-check --project <dir> --plan <plan.md> --brief <approved-brief.md>
+```
+
+Use absolute paths or paths relative to the project.
+The command runs the installed PStack checker when present, using the playbook's legacy format.
+Otherwise open the plan with the PR landing order and dependency graph, then use one `## PR <id>` heading per unit.
+Under each heading, write proof checkboxes starting with `- [ ] Unit.`, `- [ ] Live.`, and `- [ ] Perf.` followed by their planned evidence on the same line.
+Cite the approved `UAT-n.m` ids in the live boxes that exercise them.
+Name the real surface, driver, concrete scenario, and pass predicate in each live box.
+Name the metric, probe, trunk baseline measured first, and numeric failure threshold in the perf evidence.
+Review these details and any interaction review gates before handing the plan to the owner.
+Check off proof only when its evidence exists.
 
 ## Precedence
 

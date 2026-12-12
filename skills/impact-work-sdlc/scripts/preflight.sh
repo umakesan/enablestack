@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Preflight: are the owner skills this conductor delegates to installed?
-# Usage: preflight.sh [--ui] [--versions]
+# Usage: preflight.sh [--ui] [--versions | --pstack-skill]
 #   --ui        also require Impeccable (UI work)
 #   --versions  print name=version lines only (used by sdlc_state.py)
+#   --pstack-skill  print the resolved poteto-mode SKILL.md path only
 # Exit 0 when every required owner is found, 1 otherwise (install commands printed).
 # SDLC_PREFLIGHT_HIDE="pstack grill-me" simulates missing owners (validation only).
 set -u
 
-ui=0; versions_only=0
+ui=0; versions_only=0; pstack_skill_only=0
 for arg in "$@"; do
   case "$arg" in
     --ui) ui=1 ;;
     --versions) versions_only=1 ;;
-    *) echo "usage: preflight.sh [--ui] [--versions]" >&2; exit 2 ;;
+    --pstack-skill) pstack_skill_only=1 ;;
+    *) echo "usage: preflight.sh [--ui] [--versions | --pstack-skill]" >&2; exit 2 ;;
   esac
 done
 
@@ -53,6 +55,11 @@ install_hint() {
     impeccable) echo "npx skills add pbakaus/impeccable   (installs into ~/.claude/skills/impeccable)" ;;
   esac
 }
+
+if [ "$pstack_skill_only" = 1 ]; then
+  find_owner pstack
+  exit $?
+fi
 
 required="brainstorming grill-me pstack"
 [ "$ui" = 1 ] && required="$required impeccable"
