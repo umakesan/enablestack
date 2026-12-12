@@ -8,30 +8,35 @@ Read before every stop.
 
 | Stop | When | Surface | A yes starts |
 |---|---|---|---|
-| S0 Gate 0: business brief | End of business grill (small, project) | Board (project) / chat (small) | Technical design, not building. Offers the prototype. |
-| S1 Gate A: design vs brief | Small and project | Board: coverage of every `must` BR and scenario, contradictions, brief hash match | Planning only |
-| S2 Gate B: plan | Project | Board: units, tiers, worker counts, arena use, cost estimate, scenario coverage and automation units, pre-check-in setup and machine installs | The build |
+| S0 Gate 0: business brief | After business grill | Brief and scenarios, with the explicit greenfield slice grant when applicable | Grounding and sketch, followed by the bounded slice on greenfield |
+| S1 Gate A: architecture and evidence | After the verified slice | Sketch and reasons, technical walkthrough, slice clip, scenario evidence, reviewer findings and proof gaps, bound to the manifest | Planning |
+| S2 Gate B: remaining plan | Project | Board: remaining units, tiers, cost, tools and installs, scenario coverage, UAT automation and pre-check-in setup | The remaining build |
 | S3 Stack choice | New project with no scaffold, after S0 | Board: matrix, cost, risks, recommendation | Design on that stack |
 | S4 Visual direction | UI work, new surface or new look, after S0 | Visual board (Impeccable decision page) | Design sections on that direction |
 | S5 Comp pick | Comp-led UI work | Visual board, three comps | The UI section |
-| S6 Approach pick | Project | Board: options naming the BRs they serve | Design sections |
-| S7 Each design section | Project | Board card or chat | The next section |
+| S6 Consequential design choice | An open choice affects scope, experience, or an irreversible boundary | Options naming the BRs and scenarios they serve | Sketch for the chosen approach |
 | S8 Merge | Every merge | Board: PR or branch, pre-check-in results on the merge result, warnings, suppressions, waivers, AI security reviews, UAT summary. Approve S8 against the board file itself. | That one merge |
 | S9 Irreversible or outward action | Deploy, publish, force-push, deleting or migrating real data, messages to people, public posts, remotes, sharing a board | Chat, naming the exact action and target | That one action |
 | S10 Scope change | A finding or new fact would change the approved brief or design | Board: evidence, options, recommendation | Return to Gate 0 or phase 5 for the delta |
 | S11 Conflicting answers | Two owner answers contradict | Chat, both quoted | The resolution |
-| S12 Spend over the cap | Over the Gate B cap, `max`/`ultra` effort, quota park | Chat or board | Raise the cap, or stop |
+| S12 Spend over the cap | Over the slice grant or Gate B cap, `max`/`ultra` effort, quota park | Chat or board | Raise the cap, or stop |
 | S13 Credentials | Login, token, paid service | Chat, naming the login. Never ask for a secret in chat. | The owner signs in |
 | S14 Retries used up | A unit failed at T3 after two escalations | Board: evidence, options (rescope, accept gap, stop) | The chosen option |
 | S15 Live UI editing | Impeccable `live` / `generate` | Only when the owner asks and is present | That session |
 | S16 UAT acceptance | After browser UAT | Board: brief and results side by side; not met, flaky, not run first | Merge ask (small: asked together with S8) |
 | S17 Waive a blocking check | A blocking pre-check-in finding accepted unfixed, or a required check cannot run | Board: evidence, risk, expiry | That waiver until its expiry |
+| S18 Existing-code slice go | After grounding, Architect and the technical walkthrough, before writes | Sketch and reasons, technical media, scenario, local branch, synthetic fixtures, scope and spend cap | The named bounded slice |
 
-S3, S4, S6 only happen after S0. Every stop accepts "park" (lifecycle.md).
+S3, S4, S6 and S18 happen after S0.
+Every stop accepts "park" (lifecycle.md).
 
-## Not stops: decide and log
+## Decisions and previews inside approved scope
 
 Size and `ui` flag (stated, owner may override); whether Arena runs; model choices, fallbacks, retries within the cap; facts the code or docs answer; defaults the owner delegated; detector findings fixed or ignored with a reason (unless the ignore hides a brand-pinned value: S10); which polish passes run; routine fixes inside a unit; branch names and commit messages; writing DESIGN.md for an already chosen look.
+
+Post unit previews for asynchronous feedback, including the revision, view or output, scenario result, and known limits.
+Continue independent approved work while feedback arrives.
+Use the corresponding owner stop when feedback changes scope, spending, or an irreversible action.
 
 ## How every stop is asked
 
@@ -42,7 +47,8 @@ Size and `ui` flag (stated, owner may override); whether Arena runs; model choic
 
 ## Boards
 
-Default surface for any stop with a document to read (S0, prototype review, S1, S2, S3-S7, S8, S10, S12, S14, S16, S17). Yes/no stops with no document stay in chat.
+Use a board for any stop with a document to read (S0, prototype review, S1, S2, S3-S6, S8, S10, S12, S14, S16, S17, S18).
+Yes/no stops with no document stay in chat.
 
 1. Copy `assets/gate-board.html` to `<store>/boards/<stop>.html`; fill it (light theme; header says what a yes releases; attention items first).
 2. Open with `lavish-axi <file>` on loopback. Arm a tracked listener (`lavish-axi poll` in a tracked background task; inside firstmate, its listener). Never fire-and-forget.

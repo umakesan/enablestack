@@ -1,72 +1,78 @@
-# Handoffs, precedence, runtime names
+# Direct skills and phase handoffs
 
-Read at phase transitions and after any owner skill upgrade.
+Read at phase transitions and after an owner skill upgrade.
 
-## Owner names per runtime
+## Start with session routing off
+
+Set `PSTACK_SESSION_HOOK=off` in the environment that launches the conductor, each fresh worker, and resumed sessions.
+For example, start Claude Code with `PSTACK_SESSION_HOOK=off claude` and pass the same variable to each `claude -p`.
+You can also set `session hook: off` in the project's `.claude/pstack-models.md` for Claude Code or the applicable runtime sheet.
+If the current session already received the routing mandate, save the checkpoint and relaunch with routing disabled.
+Do not enter `poteto-mode` or dispatch its playbooks.
+Read platform tool mappings directly if a named skill points to them.
 
 | Capability | Claude Code | Codex |
 |---|---|---|
-| Sizing, discovery, approaches, sections, written design, hard gate | `superpowers:brainstorming` | `brainstorming` (~/.codex/skills) |
-| Grill | `grill-me` | `grill-me` |
-| Playbooks (Feature, Bug fix, Refactoring, Prototype, Pause safely, Opening a PR, Shipping) | `pstack:poteto-mode` playbooks | PStack skills if installed for Codex; else run as `claude -p` workers |
-| Plan | `pstack:how`, `pstack:architect`, poteto-mode `multi-phase-plan` playbook | same via `claude -p` |
-| Arena / critique | `pstack:arena`, `pstack:interrogate` | `spawn_agent` with `fork_turns: "none"` or `codex exec` seats |
-| Security review | `pstack:thermo-nuclear-review` (+ `/security-review`) | via `claude -p` |
-| Verification driver | `pstack:create-verification-skill`, `pstack:maintain-verification-skill` | via `claude -p` |
-| Trail and audit | `pstack:show-me-your-work`; resume record `poteto-mode/scripts/resume.mjs begin|publish|read --project <dir>` | same |
-| UI | `impeccable` | via `claude -p`, or frontend-design fallback (C10) |
-| Stack evaluation | `tech-stack-eval` if installed, else stack.md rubric | same |
-| ADR | mattpocock `domain-modeling` | same |
+| Sizing and open discovery | `superpowers:brainstorming` | `brainstorming` |
+| Business, focused and technical-section grill | `grill-me` | `grill-me` |
+| Grounding, sketch, Arena | `pstack:how`, `pstack:why`, `pstack:architect`, `pstack:arena` | Direct installed PStack skill, or `claude -p` |
+| Behavior-first implementation | `pstack:tdd` where applicable | Direct installed skill, or `claude -p` |
+| Verification driver | `pstack:create-verification-skill`, `pstack:maintain-verification-skill` | Direct installed skill, or `claude -p` |
+| Independent review and audit | `pstack:thermo-nuclear-review`, `pstack:show-me-your-work` | Direct installed skill, or `claude -p` |
+| UI | `impeccable` | `claude -p`, or the documented UI fallback |
+| Media | `walkthrough-video` | `walkthrough-video` |
 
-Do not also run brainstorming's or PStack's top-level router for the same request; playbook matching happens only at phase 7 (C6). Invoke this skill explicitly; auto-trigger hooks proved unreliable.
+Brainstorming owns discovery.
+The SDLC gates govern when work starts and Architect owns the sketch.
+Use one scoped design Arena when Architect requests it or the decision warrants it.
 
-## Handoffs
+## Read principles by phase
 
-| From | To | Hand over | Contract |
-|---|---|---|---|
-| discovery | business grill | discovery playback (owner's words vs "my guess") | grill opens nodes only for gaps or contradictions |
-| business grill | Gate 0 | `docs/business/brief.md` | no technical phase before S0 |
-| Gate 0 | design | approved brief + hash | every option and section names the BRs and scenarios it serves; a section serving none is cut or questioned |
-| grill (5) | brainstorming (5) | closed nodes | present only sections whose nodes are closed |
-| written design | Gate A | design path + hash | no implementation skill, scaffold or install before Gate A |
-| Gate A | PStack plan | approved design, brief, grill ledger | deviations from approved intent go back to phase 5, never silently into the plan |
-| plan | Gate B | plan path + plan validation output + per-unit tier and rule + scenario coverage | build starts only on the owner's explicit go |
-| PStack build | conductor | trail rows, commits, verdicts | conductor updates state only |
-| UAT | S16 | `uat-report.md` + evidence | the owner decides acceptance |
+From the project, use `preflight.sh --pstack-skills` once per session to resolve the active PStack skills directory and `preflight.sh --versions` to record its version.
+Set `SDLC_PSTACK_SKILLS` to the skills directory when using a PStack install outside the detected runtime locations.
+Read each applicable `<skills-dir>/principle-<stem>/SKILL.md` in full.
+Record the phase, version, absolute path, and the concrete decision it informed in the technical decision trail.
+When a leaf is missing, record its expected path and version and apply the phase's SDLC evidence checks.
+
+| Phase | Leaf stems and decisions |
+|---|---|
+| Business grill and Gate 0 | `experience-first` for one observable user outcome |
+| Ground and sketch | `foundational-thinking`, `model-the-domain`, `boundary-discipline` for state owners, core types, and validation seams |
+| Ground and sketch, as applicable | `type-system-discipline` for typed seams, `make-operations-idempotent` for retryable effects, `fix-root-causes` for an existing defect |
+| Compare shapes | `separate-before-serializing-shared-state`, `laziness-protocol`, `redesign-from-first-principles`, `prove-it-works` for independent candidates, simple callers, synthesis and its available proof |
+| Slice, plan and build | `sequence-verifiable-units`, `test-behavior-not-implementation` for ordering units and observable results |
+| Slice proof, Gate A and UAT | `prove-it-works` for exercising the real browser or public interface against the pinned revision |
+| Close | `encode-lessons-in-structure` for recurring checks or invariants |
+
+Pass matching absolute leaf paths and the resolved version to each authorized worker with the approved brief and sketch pointers, scenario, scoped task, expected evidence, and stop boundaries.
+Ask workers to return the paths they read and the decisions they informed.
+For repeated scenario checks, use `create-verification-skill` to set up the driver and `maintain-verification-skill` when the behavior changes.
+For Arena, supply the routing tiers from this SDLC and use fresh seats with the same frame and disjoint outputs.
 
 ## Multi-phase plan validation
 
-Follow the resolved PStack playbook and run the plan check before presenting Gate B.
+Build the remaining plan from the Gate A manifest, Gate 0 brief, open risks, and grill ledger.
+List releases in dependency order and include units, tier and cost, proof and coverage, tool installs, UAT automation, and pre-check-in setup.
+Run the check before presenting Gate B.
 
 ```bash
 <skill>/scripts/sdlc_state.py plan-check --project <dir> --plan <plan.md> --brief <approved-brief.md>
 ```
 
 Use absolute paths or paths relative to the project.
-The command runs the installed PStack checker when present, using the playbook's legacy format.
-Otherwise open the plan with the PR landing order and dependency graph, then use one `## PR <id>` heading per unit.
-Under each heading, write proof checkboxes starting with `- [ ] Unit.`, `- [ ] Live.`, and `- [ ] Perf.` followed by their planned evidence on the same line.
-Cite the approved `UAT-n.m` ids in the live boxes that exercise them.
+The command uses the installed legacy PStack checker when present.
+For 0.9.184, open the plan with the landing order and dependency graph, then use one `## PR <id>` section per unit.
+Give each section proof checkboxes starting with `- [ ] Unit.`, `- [ ] Live.`, and `- [ ] Perf.` followed by the planned evidence.
+Cite approved `UAT-n.m` IDs in the live boxes that exercise them.
 Name the real surface, driver, concrete scenario, and pass predicate in each live box.
 Name the metric, probe, trunk baseline measured first, and numeric failure threshold in the perf evidence.
-Review these details and any interaction review gates before handing the plan to the owner.
-Check off proof only when its evidence exists.
+Review actual coverage, details, and any interaction review gates before handing the plan to the owner.
+Check off proof when its evidence exists.
 
-## Precedence
+## Versions and records
 
-| # | Conflict | Resolution |
-|---|---|---|
-| C1 | Brainstorming says invoke `writing-plans` after approval; PStack owns planning | Plan with PStack (`multi-phase-plan` for project, the playbook's checkpoint for small). `writing-plans` is not used. |
-| C2 | Brainstorming spec path vs PStack store | Store wins for design docs; business docs live in the project (`docs/business/`). Repo copy of the design is optional at Gate A. |
-| C3 | PStack "never block on the human" vs brainstorming hard gate | Before Gate A the hard gate rules: read and explore only. After, PStack autonomy inside approved scope; Gate B, S8, S9 still stop. |
-| C4 | Open questions without examples vs grill-me's recommended answer | Phase separation (interaction.md). |
-| C5 | Grill "relentlessly" vs economy | Scoped per section, bounded by the stopping rule. |
-| C6 | Brainstorming and PStack routers both auto-trigger | This skill claims the coordinating role; owners are called by name. |
-| C7 | PStack arena picks the base itself | Arena stops at a recommendation; the owner picks (S6). |
-| C8 | `architect` Phase B always arenas | Post-Gate-A `architect` reuses the 4A synthesis if any; otherwise one T2/T3 sketch unless entry criteria hold. |
-| C9 | Codex `spawn_agent` inherits history | Seats use `fork_turns: "none"`. |
-| C10-C13 | Impeccable vs frontend-design / brainstorming / hard gate / PStack review | ui.md |
-
-## Versions seen
-
-Recorded at `init` and compared on resume by `sdlc_state.py check` (from `preflight.sh --versions`). Built against: superpowers 7.0.0, PStack 0.9.92, Impeccable 4.8.0, grill-me (unversioned; tracked by content hash). After an owner upgrade, re-run the validation scenarios that touch it.
+Flow B uses the direct skills from PStack 0.9.184.
+`init` records detected owner versions and `check` reports changes on resume.
+Re-run validation for the affected phase after an owner upgrade.
+Keep the SDLC checkpoint and technical decision trail current.
+PStack's standalone `resume.mjs` record is optional when installed.

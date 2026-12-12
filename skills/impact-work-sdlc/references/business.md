@@ -16,23 +16,35 @@ Read at phases 3 through Gate 0, and whenever the brief changes.
 
 ## Gate 0 (S0)
 
-- After the brief is written, before any technical phase. Blocks Arena, approaches, design sections, S3, S4, and technical grilling. Reading the existing code to understand today's product is allowed.
-- Board for project runs (stops.md), chat for small. Show requirements, criteria, scenarios, out of scope, open decisions, delegated assumptions.
-- The one question: "Is this what the business needs? Approve, or say what to change. Do you want a clickable prototype and walkthrough video first? (or park to share with stakeholders)". Say plainly that approving starts technical design, not building.
-- Record: `sdlc_state.py approve --gate S0 --artifact docs/business/brief.md ...` and one decision log entry (approved brief and hash; deferred `should` items).
-- Later brief changes go back through Gate 0 for that change only; design and plan are then re-checked against the new hash.
+- Read existing evidence and transcripts and finish the business grill before presenting Gate 0.
+- Show requirements, criteria, scenarios, out of scope, open decisions and delegated assumptions on a board for project work or in chat for small work.
+- Greenfield also presents the grant for one local synthetic-data scenario, including scope, branch, fixture boundary, and spend cap.
+  Ask for explicit approval of both the brief and the bounded slice, and record them together with `approve --gate S0 --slice-grant ...`.
+- Existing code asks for brief approval and proceeds to read-only grounding and sketch.
+  S18 authorizes the slice after the technical walkthrough.
+- Offer a throwaway mock first if it would clarify a business choice.
+  Park is available at review.
+- Log the exact approval and brief hash in the decision trail.
+  A later brief change returns to Gate 0 for the affected delta.
 
 ## Decision log
 
 `docs/business/decisions.md`, append-only, written with `sdlc_state.py decide` (assigns `BD-nnn`). Never edit an entry; a change adds a new entry with `--status "supersedes BD-00n"`.
 
-Write an entry for: each business call in discovery and the grill (scope, policy, audience, priority, thresholds); delegated defaults ("agent, my call"); Gate 0 approval; picks with business consequences (S3, S4, S6, S7); trade-offs forced at Gate A or B; brief changes (S10); prototype offer answer; S16 outcome; waivers that are business risk. Technical decisions stay in PStack's trail.
+Record business calls from discovery and the grill, delegated defaults, Gate 0 approval, and prototype feedback.
+Log the business consequences of scope changes, any other owner stops, and waivers.
+Keep technical decisions in the technical decision trail.
 
 ## Prototype and walkthrough video (optional, before Gate 0)
 
-Offered in the Gate 0 question. Recommend skipping for no-UI work, tiny or small runs with one or two scenarios, and changes inside an existing screen. A "yes, prototype first" holds Gate 0 open.
+Offer before Gate 0 when an unresolved business choice needs showing.
+Prioritize it for new or complex user journeys.
+A "yes, prototype first" holds Gate 0 open.
 
-**Prototype.** One self-contained HTML file (no build, no server, no backend) at `<store>/prototype/index.html`, covering the key journeys in the scenarios, with invented data labeled as such. For UI work it follows Impeccable up to the direction (S4 may happen here if the owner wants options). Throwaway: never copied into the build without going through design and plan. Record with `sdlc_state.py made --label prototype`. Tier: T2 build, T3 conductor for direction.
+Use one self-contained HTML file at `<store>/prototype/index.html` to show the relevant journeys with labeled invented data.
+Use Impeccable visual guidance for a UI mock and keep it separate from the application source.
+Record the mock with `sdlc_state.py made --label prototype`.
+Use T2 for building the mock and T3 for direction.
 
 **Narrated video.** Invoke `walkthrough-video` in product mode when the owner wants a video.
 Pass the prototype path, the key brief scenarios with their evidence pointers, the intended audience and runtime, and an output directory under `<store>/prototype/`.
