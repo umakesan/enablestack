@@ -19,6 +19,7 @@ A conductor, not a methodology. It calls owner skills at the right moment, in th
 | `grill-me` | Closed one-at-a-time questions, each with a recommended answer (business grill, then technical grill per section) |
 | PStack (`pstack:poteto-mode` playbooks, `how`, `architect`, `arena`, `interrogate`, `thermo-nuclear-review`, `create-verification-skill`, `show-me-your-work`) | Plan, build with subagents, reviews, Arena, verification driver, trail, resume records |
 | `impeccable` (UI work only) | Product context, visual direction, craft rules, detector, critique/audit/finish review |
+| `walkthrough-video` (optional) | Storyboard, narration, browser capture, and video review for phase 3P |
 | Playwright (project dev dependency) | Scripted browser UAT, desktop and phone |
 | lavish-axi | Review boards for stops that need a document (loopback only by default) |
 
@@ -38,7 +39,7 @@ A conductor, not a methodology. It calls owner skills at the right moment, in th
 | 1 | Size and `ui` flag | brainstorming | - | - |
 | 2 | Discover (open questions, owner's own words) | brainstorming (+ impeccable init if UI) | - | [interaction.md](references/interaction.md) |
 | 3 | Business grill, then business brief | grill-me, conductor | - | [business.md](references/business.md) |
-| 3P | Optional prototype and narrated video | conductor, impeccable | park point | business.md "Prototype" |
+| 3P | Optional prototype and narrated video | conductor, impeccable, walkthrough-video | park point | [business.md](references/business.md#prototype-and-walkthrough-video-optional-before-gate-0) |
 | G0 | **Gate 0: approve the brief** | conductor | **S0** | [stops.md](references/stops.md) |
 | 3S | Stack choice (new project, no scaffold) | see stack.md | **S3** | [stack.md](references/stack.md) |
 | 4A | Design Arena (only if entry criteria hold) | PStack arena | - | [arena.md](references/arena.md) |

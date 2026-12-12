@@ -34,19 +34,21 @@ Offered in the Gate 0 question. Recommend skipping for no-UI work, tiny or small
 
 **Prototype.** One self-contained HTML file (no build, no server, no backend) at `<store>/prototype/index.html`, covering the key journeys in the scenarios, with invented data labeled as such. For UI work it follows Impeccable up to the direction (S4 may happen here if the owner wants options). Throwaway: never copied into the build without going through design and plan. Record with `sdlc_state.py made --label prototype`. Tier: T2 build, T3 conductor for direction.
 
-**Narrated video** (local only; skip and say so when `ffmpeg` or `say` is missing, or when the owner wants it skipped):
-1. Script: one scene per key scenario; each beat = narration line + screen action. Save `script.json`.
-2. Record: drive the prototype with Playwright (or chrome-devtools-axi in a named session) and take one screenshot per beat at desktop and phone width.
-3. Narrate: `say -v <voice> -r 180 -o beat-<n>.aiff "<line>"` (prefer an installed Enhanced/Premium voice).
-4. Assemble: per beat, `ffmpeg -loop 1 -i shot.png -i beat.aiff -shortest -vf "drawtext=...caption..." beat.mp4`, then concat with title cards. If `drawtext` is unavailable, burn captions into the PNG first.
-5. Check: a contact sheet (one frame per beat beside its narration line) to confirm each scene matches before the owner sees it.
-Nothing is uploaded. Tier: T2 script, T0 recording and assembly.
+**Narrated video.** Invoke `walkthrough-video` in product mode when the owner wants a video.
+Pass the prototype path, the key brief scenarios with their evidence pointers, the intended audience and runtime, and an output directory under `<store>/prototype/`.
+Request desktop and phone capture for the key journeys and leave captions on.
+Get the applicable S9 go before any synthetic or approved narration text goes to the online service.
+Skip the video and state the gap if the optional skill or its tools are unavailable, or if online narration lacks approval and no local narration is available.
+Use T2 for the script and T0 for capture and assembly.
 
 **Review.** Show the prototype path and video on the Gate 0 board. Feedback may change the brief before approval; one short prototype revision round is allowed, more only if the owner asks. Brief changes prompted here are logged "prompted by prototype review".
 
 ## Share pack (park after the prototype)
 
-This is the recommended park point when stakeholders should see it. On park, prepare `<store>/share/<date>/`: `prototype.html`, `walkthrough.mp4` (if made), `brief-summary.md` (requirements, criteria, scenarios), `feedback-template.md` (from `assets/feedback-template.md`, one section per scenario). **The agent never sends or uploads it**; sharing is the owner's action (S9).
+This is the recommended park point when stakeholders should see it.
+On park, prepare `<store>/share/<date>/` with `prototype.html`, `brief-summary.md` (requirements, criteria, scenarios), and `feedback-template.md` (from `assets/feedback-template.md`, one section per scenario).
+Include `walkthrough.mp4` and its `walkthrough.srt` sidecar when made.
+Sharing the pack is the owner's action (S9).
 
 ## Stakeholder feedback on resume
 

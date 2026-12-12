@@ -144,7 +144,7 @@ brew install gitleaks osv-scanner semgrep
 | Node.js and Playwright | Browser UAT for applications with browser scenarios. | `brew install node`, then in the target project run `npm install -D @playwright/test && npx playwright install chromium`. |
 | Impeccable | Required for UI runs: product context, visual direction, craft checks, and UI review. | `npx skills add pbakaus/impeccable`; non-UI runs do not need it. |
 | `lavish-axi` | Local review boards at owner stops. | Optional; the skill falls back to a Markdown document and one chat question. |
-| `ffmpeg` and macOS `say` | Optional narrated prototype walkthroughs. | `brew install ffmpeg`; if either tool is unavailable, narration is skipped. |
+| `walkthrough-video` | Optional narrated prototype walkthroughs. | Install the sibling skill and run its preflight for FFmpeg, Edge TTS, and a browser driver. |
 | `tech-stack-eval` and `domain-modeling` | New-project stack evaluation and ADRs. | Optional; stack evaluation has a built-in rubric and records when the specialist is absent. |
 | WebKit for Playwright | Only when the brief names Safari or iPhone users. | `npx playwright install webkit`. |
 
@@ -186,6 +186,12 @@ ln -s ~/.local/share/enablestack/skills/impact-work-sdlc ~/.codex/skills/impact-
 
 Other skill-aware agents can copy or symlink the same folder into their own skill directory.
 The skill includes runtime-specific owner names in `references/handoffs.md`; PStack-owned phases can run through Claude workers when those capabilities are not installed natively in the conductor runtime.
+
+### Walkthrough Video
+
+To use [Walkthrough Video](skills/walkthrough-video/SKILL.md) independently or with phase 3P, copy or symlink `skills/walkthrough-video` into the same agent skill directory.
+Invoke it by name for a browser walkthrough or a technical walkthrough with slides or diagrams.
+See its [production guide](skills/walkthrough-video/references/production.md) for preflight, narration, and caption requirements.
 
 ## Quick start
 
@@ -234,12 +240,13 @@ enablestack/
 ├── README.md
 ├── LICENSE
 └── skills/
-    └── impact-work-sdlc/
-        ├── SKILL.md              # Conductor contract and phase map
-        ├── agents/openai.yaml    # Agent-facing metadata
-        ├── assets/               # Brief, board, checkpoint, UAT, and gate templates
-        ├── references/           # Phase-specific operating rules
-        └── scripts/              # Preflight, lifecycle state, and pre-check-in runner
+    ├── impact-work-sdlc/
+    │   ├── SKILL.md              # Conductor contract and phase map
+    │   ├── agents/openai.yaml    # Agent-facing metadata
+    │   ├── assets/               # Brief, board, checkpoint, UAT, and gate templates
+    │   ├── references/           # Phase-specific operating rules
+    │   └── scripts/              # Preflight, lifecycle state, and pre-check-in runner
+    └── walkthrough-video/        # Standalone product and technical video workflow
 ```
 
 The skill reads references only when their phase begins.
@@ -248,7 +255,7 @@ Templates are copied into a run and are never edited in place.
 ## Contributing
 
 Issues and pull requests are welcome.
-Keep changes focused on the conductor and its contracts, preserve the existing `skills/impact-work-sdlc` folder name, and update the relevant reference instead of duplicating a rule in multiple places.
+Keep changes focused on the relevant skill and its contracts, preserve the existing skill folder names, and update the reference that owns the rule.
 
 Before opening a pull request, run:
 
@@ -259,6 +266,8 @@ python3 -m py_compile \
   skills/impact-work-sdlc/scripts/sdlc_state.py
 skills/impact-work-sdlc/scripts/preflight.sh --versions
 ```
+
+For Walkthrough Video changes, run `python3 -m unittest discover -s skills/walkthrough-video/tests`.
 
 Please describe the behavior changed, the validation performed, and any dependency or gate implications in the pull request.
 
